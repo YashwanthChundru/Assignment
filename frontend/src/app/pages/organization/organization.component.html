@@ -1,0 +1,51 @@
+<app-page-header
+  [breadcrumbs]="[{ label: 'Organization' }]"
+  [title]="organization()?.name ?? 'Organization'"
+  subtitle="Aggregated site health based on edge-device availability."
+  [lastUpdated]="lastUpdated()"
+></app-page-header>
+
+<app-loading-state *ngIf="loading()" message="Loading organization..."></app-loading-state>
+
+<app-error-state
+  *ngIf="error() && !loading()"
+  title="Couldn't load the organization"
+  message="The backend at localhost:8080 didn't respond. Make sure it is running, then retry."
+  (retry)="load()"
+></app-error-state>
+
+<div *ngIf="organization() as org">
+  <div *ngIf="!loading() && !error()">
+    <section class="stat-row">
+      <app-stat-card label="Total Sites" [value]="org.totalSites"></app-stat-card>
+      <app-stat-card label="Healthy Sites" [value]="org.healthySites" tone="good"></app-stat-card>
+      <app-stat-card label="Degraded Sites" [value]="org.degradedSites" tone="warn"></app-stat-card>
+      <app-stat-card label="Down Sites" [value]="org.downSites" tone="bad"></app-stat-card>
+      <app-stat-card label="Total Edge Devices" [value]="org.totalDevices"></app-stat-card>
+    </section>
+
+    <section class="panel">
+      <h2>Sites</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Site Name</th>
+            <th>Total Edge Devices</th>
+            <th>Status</th>
+            <th>Online</th>
+            <th>Offline</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let site of org.sites">
+            <td><a [routerLink]="['/sites', site.id]" class="link-strong">{{ site.name }}</a></td>
+            <td>{{ site.totalDevices }}</td>
+            <td><app-status-badge [status]="site.status"></app-status-badge></td>
+            <td>{{ site.onlineDevices }}</td>
+            <td>{{ site.offlineDevices }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>

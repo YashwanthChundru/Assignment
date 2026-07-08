@@ -1,0 +1,60 @@
+<app-loading-state *ngIf="loading()" message="Loading site..."></app-loading-state>
+
+<app-error-state
+  *ngIf="notFound() && !loading()"
+  title="Site not found"
+  [message]="'No site matches this address. It may have been removed.'"
+  [retryable]="false"
+>
+  <a routerLink="/organization">Back to organization</a>
+</app-error-state>
+
+<app-error-state
+  *ngIf="error() && !loading()"
+  title="Couldn't load this site"
+  message="The backend at localhost:8080 didn't respond. Make sure it is running, then retry."
+  (retry)="load()"
+></app-error-state>
+
+<div *ngIf="site() as data">
+  <div *ngIf="!loading() && !error() && !notFound()">
+    <app-page-header
+      [breadcrumbs]="[{ label: 'Organization', link: '/organization' }, { label: data.name }]"
+      [title]="data.name"
+      subtitle="Edge-device inventory and current availability for this site."
+      [lastUpdated]="lastUpdated()"
+    >
+      <app-status-badge [status]="data.status"></app-status-badge>
+    </app-page-header>
+
+    <section class="stat-row">
+      <app-stat-card label="Total Edge Devices" [value]="data.totalDevices"></app-stat-card>
+      <app-stat-card label="Online" [value]="data.onlineDevices" tone="good"></app-stat-card>
+      <app-stat-card label="Offline" [value]="data.offlineDevices" tone="bad"></app-stat-card>
+    </section>
+
+    <section class="panel">
+      <h2>Edge Devices</h2>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Device Name</th>
+            <th>Role</th>
+            <th>Uptime</th>
+            <th>Status</th>
+            <th>System IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let device of data.devices">
+            <td><a [routerLink]="['/devices', device.id]" class="link-strong">{{ device.name }}</a></td>
+            <td>{{ device.role }}</td>
+            <td>{{ device.uptime }}</td>
+            <td><app-status-badge [status]="device.status"></app-status-badge></td>
+            <td>{{ device.systemIp }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>

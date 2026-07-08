@@ -1,0 +1,73 @@
+<app-page-header
+  [breadcrumbs]="[{ label: 'Overview' }]"
+  title="SD-WAN Dashboard"
+  subtitle="High-level health summary across the tenant, sites, and edge devices."
+  [lastUpdated]="lastUpdated()"
+></app-page-header>
+
+<app-loading-state *ngIf="loading()" message="Loading dashboard overview..."></app-loading-state>
+
+<app-error-state
+  *ngIf="error() && !loading()"
+  title="Couldn't load the dashboard"
+  message="The backend at localhost:8080 didn't respond. Make sure it is running, then retry."
+  (retry)="load()"
+></app-error-state>
+
+<ng-container *ngIf="overview() as data">
+  <div *ngIf="!loading() && !error()">
+    <section class="stat-row">
+      <app-stat-card label="Total Sites" [value]="data.totalSites"></app-stat-card>
+      <app-stat-card label="Total Edge Devices" [value]="data.totalDevices"></app-stat-card>
+      <app-stat-card label="Healthy Sites" [value]="data.healthySites" tone="good"></app-stat-card>
+      <app-stat-card label="Degraded Sites" [value]="data.degradedSites" tone="warn"></app-stat-card>
+      <app-stat-card label="Down Sites" [value]="data.downSites" tone="bad"></app-stat-card>
+    </section>
+
+    <section class="panel-row">
+      <article class="panel">
+        <h2>Sites by Status</h2>
+        <app-donut-chart
+          [segments]="siteSegments"
+          [centerValue]="data.totalSites"
+          centerLabel="Total Sites"
+        ></app-donut-chart>
+      </article>
+      <article class="panel">
+        <h2>Edge Devices by Status</h2>
+        <app-donut-chart
+          [segments]="deviceSegments"
+          [centerValue]="data.totalDevices"
+          centerLabel="Total Devices"
+        ></app-donut-chart>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel__header">
+        <h2>Site Health Snapshot</h2>
+        <a routerLink="/organization">Open organization view</a>
+      </div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Site Name</th>
+            <th>Status</th>
+            <th>Total Devices</th>
+            <th>Online</th>
+            <th>Offline</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let site of data.sites">
+            <td><a [routerLink]="['/sites', site.id]" class="link-strong">{{ site.name }}</a></td>
+            <td><app-status-badge [status]="site.status"></app-status-badge></td>
+            <td>{{ site.totalDevices }}</td>
+            <td>{{ site.onlineDevices }}</td>
+            <td>{{ site.offlineDevices }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</ng-container>

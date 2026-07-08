@@ -1,0 +1,149 @@
+<app-loading-state *ngIf="loading()" message="Loading device..."></app-loading-state>
+
+<app-error-state
+  *ngIf="notFound() && !loading()"
+  title="Device not found"
+  message="No device matches this address. It may have been removed."
+  [retryable]="false"
+>
+  <a routerLink="/organization">Back to organization</a>
+</app-error-state>
+
+<app-error-state
+  *ngIf="error() && !loading()"
+  title="Couldn't load this device"
+  message="The backend at localhost:8080 didn't respond. Make sure it is running, then retry."
+  (retry)="loadDevice()"
+></app-error-state>
+
+<div *ngIf="device() as data">
+  <div *ngIf="!loading() && !error() && !notFound()">
+    <app-page-header
+      [breadcrumbs]="[
+        { label: 'Organization', link: '/organization' },
+        { label: data.site.name, link: '/sites/' + data.site.id },
+        { label: data.name }
+      ]"
+      [title]="data.name"
+      subtitle="Live interface view and WAN uplink history for the selected edge device."
+      [lastUpdated]="lastUpdated()"
+    >
+      <app-status-badge [status]="data.status"></app-status-badge>
+    </app-page-header>
+
+    <section class="stat-row">
+      <article class="info-card">
+        <p class="info-card__label">Role</p>
+        <p class="info-card__value">{{ data.role }}</p>
+      </article>
+      <article class="info-card">
+        <p class="info-card__label">Status</p>
+        <p class="info-card__value">{{ data.status }}</p>
+      </article>
+      <article class="info-card">
+        <p class="info-card__label">Uptime</p>
+        <p class="info-card__value">{{ data.uptime }}</p>
+      </article>
+      <article class="info-card">
+        <p class="info-card__label">System IP</p>
+        <p class="info-card__value">{{ data.systemIp }}</p>
+      </article>
+      <article class="info-card">
+        <p class="info-card__label">Model</p>
+        <p class="info-card__value">{{ data.model }}</p>
+      </article>
+      <article class="info-card">
+        <p class="info-card__label">Site</p>
+        <p class="info-card__value"><a [routerLink]="['/sites', data.site.id]">{{ data.site.name }}</a></p>
+      </article>
+    </section>
+
+    <section class="panel-row panel-row--split">
+      <article class="panel">
+        <h2>Port Status (Live)</h2>
+
+        <h3 class="section-label">WAN Interfaces</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Interface</th>
+              <th>Status</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let port of data.wanPorts">
+              <td>{{ port.name }}</td>
+              <td><app-status-badge [status]="port.status"></app-status-badge></td>
+              <td>{{ port.ipAddress }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 class="section-label section-label--spaced">LAN Interfaces</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Interface</th>
+              <th>Status</th>
+              <th>IP Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let port of data.lanPorts">
+              <td>{{ port.name }}</td>
+              <td><app-status-badge [status]="port.status"></app-status-badge></td>
+              <td>{{ port.ipAddress }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <article class="panel">
+        <div class="panel__header">
+          <div>
+            <h2>Uplink Bandwidth (WAN1 &amp; WAN2)</h2>
+            <p class="panel__subtitle">WAN-only utilization history. LAN interfaces are intentionally excluded.</p>
+          </div>
+          <label class="range-select">
+            <span>Time Range</span>
+            <select [ngModel]="selectedRange()" (ngModelChange)="onRangeChange($event)">
+              <option *ngFor="let option of rangeOptions" [value]="option.key">{{ option.label }}</option>
+            </select>
+          </label>
+        </div>
+
+        <app-loading-state *ngIf="historyLoading()" message="Loading bandwidth history..."></app-loading-state>
+
+        <app-error-state
+          *ngIf="historyError() && !historyLoading()"
+          title="Couldn't load bandwidth history"
+          message="Try again once the backend is reachable."
+          (retry)="loadHistory()"
+        ></app-error-state>
+
+        <div *ngIf="!historyLoading() && !historyError() && history() as historyData">
+          <div class="chart-legend">
+            <span *ngFor="let series of historyData.series" class="chart-legend__item">
+              <span class="chart-legend__swatch" [style.background]="colorFor(series.interfaceName)"></span>
+              {{ series.interfaceName }}
+            </span>
+          </div>
+
+          <app-line-chart [series]="chartSeries"></app-line-chart>
+
+          <div class="summary-row">
+            <article *ngFor="let summary of historyData.summary" class="summary-card">
+              <p class="summary-card__label" [style.color]="colorFor(summary.interfaceName)">
+                {{ summary.interfaceName }}
+              </p>
+              <p class="summary-card__value">{{ summary.currentMbps }} Mbps</p>
+              <p class="summary-card__meta">Average {{ summary.averageMbps }} Mbps</p>
+              <p class="summary-card__meta">Peak {{ summary.peakMbps }} Mbps</p>
+            </article>
+          </div>
+        </div>
+      </article>
+    </section>
+  </div>
+</div>
